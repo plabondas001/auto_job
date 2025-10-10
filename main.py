@@ -1,4 +1,7 @@
-import pyautogui
+try:
+    import pyautogui
+except Exception:
+    pyautogui = None
 import time
 import random
 import threading
@@ -14,12 +17,54 @@ class AutoJob:
         # Disable pyautogui fail-safe (optional, be careful with this)
         # pyautogui.FAILSAFE = True  # Keep fail-safe enabled for safety
         
-        # Get screen dimensions
-        self.screen_width, self.screen_height = pyautogui.size()
+        # Get screen dimensions (guarded if pyautogui isn't available)
+        if pyautogui:
+            self.screen_width, self.screen_height = pyautogui.size()
+        else:
+            # Default to 0,0 when pyautogui is missing; methods will check availability
+            self.screen_width, self.screen_height = (0, 0)
+            print("Warning: pyautogui is not installed. Install it with 'pip install pyautogui' to enable automation.")
         
         # Flag to control running state
         self._running = False
-    
+
+    def random_click_and_key(self):
+        """
+        Perform a random click on the screen and press either 'Home' or 'End' key.
+        Includes a random delay between 5–10 seconds at the end.
+        """
+        self._ensure_pyautogui()
+
+        x = random.randint(50, self.screen_width - 50)
+        y = random.randint(50, self.screen_height - 50)
+        
+        clicks = random.randint(1, 3)
+        interval = random.uniform(0.1, 0.3)
+
+        pyautogui.click(x, y, clicks=clicks, interval=interval)
+        print(f"Clicked at ({x}, {y}) with {clicks} clicks.")
+
+        time.sleep(random.uniform(0.2, 1.0))
+
+        key = random.choice(['home', 'end'])
+        pyautogui.press(key)
+        print(f"Pressed {key.upper()} key.")
+
+        delay = random.uniform(5, 10)
+        print(f"Waiting {delay:.2f} seconds before next action...\n")
+        time.sleep(delay)
+
+    def _ensure_pyautogui(self):
+        """
+        Internal helper to ensure pyautogui is available before performing GUI actions.
+        Raises RuntimeError with instructions if pyautogui is missing.
+        """
+        if pyautogui is None:
+            raise RuntimeError("pyautogui is not installed. Install it with: pip install pyautogui")
+
+
+
+
     def mouse_move(self, minutes, shortcut=None):
         """
         Move mouse randomly for the specified number of minutes.
@@ -43,7 +88,6 @@ class AutoJob:
                 print(f"Error pressing shortcut '{shortcut}': {e}")
                 return
             
-        self._running = True
         end_time = datetime.now() + timedelta(minutes=minutes)
         
         print(f"Starting mouse movement for {minutes} minutes...")
@@ -96,7 +140,6 @@ class AutoJob:
                 print(f"Error pressing shortcut '{shortcut}': {e}")
                 return
             
-        self._running = True
         end_time = datetime.now() + timedelta(minutes=minutes)
         
         print(f"Starting scrolling for {minutes} minutes...")
@@ -144,12 +187,33 @@ class AutoJob:
         return self._running
 
 def main():
-    # Create an instance of AutoJob
-    vs_code = "win+8"
-    browser = "win+9"
+    vs_code_shortcut = "win+8"
+    browser_shortcut = "win+9"
+
     auto_job = AutoJob()
-    auto_job.scroll(0.5, vs_code)
-    auto_job.mouse_move(4.0, browser)
+    
+    print("Automation started. Press Ctrl+C to stop.\n")
+    
+    try:
+        auto_job._running = True  # Set running flag manually
+
+        while auto_job.is_running():
+            # Step 1: Open VS Code and interact
+            auto_job.scroll(0.5, vs_code_shortcut)
+            time.sleep(3)  # Wait for VS Code to open
+            auto_job.random_click_and_key()
+
+            # Step 2: Open browser and do mouse movement
+            auto_job.mouse_move(4.0, browser_shortcut)
+
+            # Optional delay between cycles
+            time.sleep(random.uniform(5, 10))
+
+    except KeyboardInterrupt:
+        print("\n[!] Detected manual interrupt (Ctrl+C). Stopping...")
+        auto_job.stop()
+
+
 
 # Example usage
 if __name__ == "__main__":
