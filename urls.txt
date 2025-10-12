@@ -1,1 +1,2 @@
 https://frontprod.ideeza.com/nft-market
+https://apidev.ideeza.com/docs/
